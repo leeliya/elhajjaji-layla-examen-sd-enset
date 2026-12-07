@@ -23,8 +23,8 @@
         <module>config-service</module>
         <module>gateway-service</module>
         <module>beneficiaire-service</module>
-<!--        <module>virement-service</module>-->
-<!--        <module>chatbot-service</module>-->
+        <module>virement-service</module>
+        <module>chatbot-service</module>
     </modules>
 
     <properties>
