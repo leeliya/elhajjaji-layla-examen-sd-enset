@@ -1,6 +1,7 @@
 package bdcc.devops.virementservice.queries.mcp;
 
 import bdcc.devops.coreapi.virement.*;
+import bdcc.devops.virementservice.queries.dto.VirementsResponse;
 import bdcc.devops.virementservice.queries.entities.Virement;
 import lombok.AllArgsConstructor;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
@@ -23,7 +24,7 @@ public class VirementMcpTools {
             + "statut PENDING, EXECUTED, REJECTED ou CANCELED)")
     public List<Virement> listerVirements() {
         return queryGateway.query(new GetAllVirementsQuery(),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementsResponse.class)).join().virements();
     }
 
     @Tool(description = "Retourne un virement a partir de son identifiant")
@@ -37,7 +38,7 @@ public class VirementMcpTools {
     public List<Virement> virementsParBeneficiaire(
             @ToolParam(description = "Identifiant du beneficiaire") String beneficiaireId) {
         return queryGateway.query(new GetVirementsByBeneficiaireQuery(beneficiaireId),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementsResponse.class)).join().virements();
     }
 
     @Tool(description = "Retourne les virements ayant un statut donne")

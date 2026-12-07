@@ -1,5 +1,6 @@
 package bdcc.devops.beneficiaireservice.queries.controllers;
 
+import bdcc.devops.beneficiaireservice.queries.dto.BeneficiairesResponse;
 import bdcc.devops.beneficiaireservice.queries.entities.Beneficiaire;
 import bdcc.devops.coreapi.beneficiaire.GetAllBeneficiairesQuery;
 import bdcc.devops.coreapi.beneficiaire.GetBeneficiaireByIdQuery;
@@ -20,7 +21,7 @@ public class BeneficiaireQueryController {
     @GetMapping("/all")
     public List<Beneficiaire> all() {
         return queryGateway.query(new GetAllBeneficiairesQuery(),
-                ResponseTypes.multipleInstancesOf(Beneficiaire.class)).join();
+                ResponseTypes.instanceOf(BeneficiairesResponse.class)).join().beneficiaires();
     }
 
     @GetMapping("/{id}")

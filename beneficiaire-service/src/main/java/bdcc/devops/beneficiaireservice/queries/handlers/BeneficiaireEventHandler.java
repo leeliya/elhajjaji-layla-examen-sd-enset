@@ -1,5 +1,6 @@
 package bdcc.devops.beneficiaireservice.queries.handlers;
 
+import bdcc.devops.beneficiaireservice.queries.dto.BeneficiairesResponse;
 import bdcc.devops.beneficiaireservice.queries.entities.Beneficiaire;
 import bdcc.devops.beneficiaireservice.queries.repositories.BeneficiaireRepository;
 import bdcc.devops.coreapi.beneficiaire.*;
@@ -8,8 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventhandling.EventHandler;
 import org.axonframework.queryhandling.QueryHandler;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 @Component
 @AllArgsConstructor
@@ -38,8 +37,8 @@ public class BeneficiaireEventHandler {
     }
 
     @QueryHandler
-    public List<Beneficiaire> handle(GetAllBeneficiairesQuery query) {
-        return repository.findAll();
+    public BeneficiairesResponse handle(GetAllBeneficiairesQuery query) {
+        return new BeneficiairesResponse(repository.findAll());
     }
 
     @QueryHandler

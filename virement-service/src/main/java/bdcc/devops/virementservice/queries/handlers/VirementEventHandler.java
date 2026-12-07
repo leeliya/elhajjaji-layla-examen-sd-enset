@@ -1,6 +1,7 @@
 package bdcc.devops.virementservice.queries.handlers;
 
 import bdcc.devops.coreapi.virement.*;
+import bdcc.devops.virementservice.queries.dto.VirementsResponse;
 import bdcc.devops.virementservice.queries.entities.Virement;
 import bdcc.devops.virementservice.queries.repositories.VirementRepository;
 import lombok.AllArgsConstructor;
@@ -8,8 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventhandling.EventHandler;
 import org.axonframework.queryhandling.QueryHandler;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 @Component
 @AllArgsConstructor
@@ -39,8 +38,8 @@ public class VirementEventHandler {
     }
 
     @QueryHandler
-    public List<Virement> handle(GetAllVirementsQuery query) {
-        return repository.findAll();
+    public VirementsResponse handle(GetAllVirementsQuery query) {
+        return new VirementsResponse(repository.findAll());
     }
 
     @QueryHandler
@@ -50,7 +49,7 @@ public class VirementEventHandler {
     }
 
     @QueryHandler
-    public List<Virement> handle(GetVirementsByBeneficiaireQuery query) {
-        return repository.findByBeneficiaireId(query.beneficiaireId());
+    public VirementsResponse handle(GetVirementsByBeneficiaireQuery query) {
+        return new VirementsResponse(repository.findByBeneficiaireId(query.beneficiaireId()));
     }
 }

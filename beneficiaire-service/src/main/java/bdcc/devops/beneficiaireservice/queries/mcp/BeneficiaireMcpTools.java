@@ -1,5 +1,6 @@
 package bdcc.devops.beneficiaireservice.queries.mcp;
 
+import bdcc.devops.beneficiaireservice.queries.dto.BeneficiairesResponse;
 import bdcc.devops.beneficiaireservice.queries.entities.Beneficiaire;
 import bdcc.devops.coreapi.beneficiaire.GetAllBeneficiairesQuery;
 import bdcc.devops.coreapi.beneficiaire.GetBeneficiaireByIdQuery;
@@ -23,7 +24,7 @@ public class BeneficiaireMcpTools {
             + "(id, nom, prenom, RIB, type de personne PHYSIQUE ou MORALE)")
     public List<Beneficiaire> listerBeneficiaires() {
         return queryGateway.query(new GetAllBeneficiairesQuery(),
-                ResponseTypes.multipleInstancesOf(Beneficiaire.class)).join();
+                ResponseTypes.instanceOf(BeneficiairesResponse.class)).join().beneficiaires();
     }
 
     @Tool(description = "Retourne un beneficiaire a partir de son identifiant")

@@ -1,6 +1,7 @@
 package bdcc.devops.virementservice.queries.controllers;
 
 import bdcc.devops.coreapi.virement.*;
+import bdcc.devops.virementservice.queries.dto.VirementsResponse;
 import bdcc.devops.virementservice.queries.entities.Virement;
 import lombok.AllArgsConstructor;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
@@ -19,7 +20,7 @@ public class VirementQueryController {
     @GetMapping("/all")
     public List<Virement> all() {
         return queryGateway.query(new GetAllVirementsQuery(),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementsResponse.class)).join().virements();
     }
 
     @GetMapping("/{id}")
@@ -31,6 +32,6 @@ public class VirementQueryController {
     @GetMapping("/beneficiaire/{beneficiaireId}")
     public List<Virement> byBeneficiaire(@PathVariable String beneficiaireId) {
         return queryGateway.query(new GetVirementsByBeneficiaireQuery(beneficiaireId),
-                ResponseTypes.multipleInstancesOf(Virement.class)).join();
+                ResponseTypes.instanceOf(VirementsResponse.class)).join().virements();
     }
 }
