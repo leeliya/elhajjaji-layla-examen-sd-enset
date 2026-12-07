@@ -1,0 +1,172 @@
+\documentclass[a4paper,12pt]{article}
+
+% --- PAQUETS REQUIS ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel} % Langue française
+\usepackage{geometry}      % Marges
+\usepackage{graphicx}      % Pour les images
+\usepackage{float}         % Placement [H] des figures
+\usepackage{fancyhdr}      % Pour les en-têtes
+\usepackage{hyperref}      % Pour les liens et la table des matières
+\hypersetup{
+	colorlinks=true,
+	linkcolor=black,
+	urlcolor=blue,
+	pdftitle={Rapport - Examen Systemes distribues},
+}
+\usepackage{xcolor}        % Pour les couleurs
+
+% --- DOSSIER DES CAPTURES ---
+\graphicspath{{../captures/}{./}}
+
+% --- CONFIGURATION DES MARGES ---
+\geometry{hmargin=2.5cm,vmargin=2cm}
+
+% --- CORRECTION HAUTEUR EN-TÊTE ---
+\setlength{\headheight}{16pt}
+
+% --- CAPTURE : \capture[largeur]{fichier}{legende} ---
+\newcommand{\capture}[3][0.95\textwidth]{%
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=#1]{#2}
+		\caption{#3}
+	\end{figure}}
+
+% --- CONFIGURATION DES EN-TÊTES ET PIEDS DE PAGE ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textbf{ENSET-II BDCC 2026/2027}}
+\rhead{\footnotesize \textbf{SYSTÈMES DISTRIBUÉS}}
+\cfoot{\thepage}
+
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- EVITER LES DEBORDEMENTS DES NOMS DE CLASSES EN \texttt ---
+\setlength{\emergencystretch}{3em}
+\sloppy
+
+\begin{document}
+
+	% --- PAGE DE GARDE ---
+	\begin{titlepage}
+		\centering
+
+		{\normalsize \textbf{UNIVERSITÉ HASSAN II DE CASABLANCA}}\\
+		{\normalsize \textbf{ENSET MOHAMMEDIA}}\\
+		\vspace{0.6cm}
+
+		\includegraphics[width=0.5\textwidth]{enset-logo.png}
+		\vspace{1cm}
+
+		{\normalsize \textbf{FILIÈRE : II - BIG DATA \& CLOUD COMPUTING (BDCC3)}}\\
+		\vspace{0.5cm}
+		{\normalsize \textbf{MODULE : SYSTÈMES DISTRIBUÉS}}\\
+		\vspace{2cm}
+
+		\rule{\linewidth}{0.5mm} \\[0.4cm]
+		{ \huge \bfseries Rapport d'examen : \\[0.2cm] POC bancaire de gestion des bénéficiaires et des virements en micro-services (CQRS, Event Sourcing, MCP) } \\[0.4cm]
+		\rule{\linewidth}{0.5mm} \\[2cm]
+
+		\begin{minipage}{0.4\textwidth}
+			\begin{flushleft} \large
+				\textbf{Réalisé par :}\\
+				Layla EL HAJJAJI
+			\end{flushleft}
+		\end{minipage}
+		\hfill
+		\begin{minipage}{0.4\textwidth}
+			\begin{flushright} \large
+				\textbf{Encadré par :}\\
+				Pr. Mohamed YOUSSFI
+			\end{flushright}
+		\end{minipage}
+
+		\vfill
+		{\Large \textbf{Année universitaire : 2026/2027}}
+
+	\end{titlepage}
+
+	% --- TABLE DES MATIÈRES ---
+	\newpage
+	\tableofcontents
+	\newpage
+
+	% =====================================================================
+	\section{Q1 -- Projet Maven multi-modules}
+	Le projet parent contient un module par micro-service (\texttt{discovery}, \texttt{config}, \texttt{gateway}, \texttt{beneficiaire}, \texttt{virement}, \texttt{chatbot}) et un module partagé \texttt{core-api} pour les commandes, événements et requêtes. J'utilise Spring Boot 3.5.7, Spring Cloud 2025.0.0 et Axon 4.11.2 : Axon 4 n'est pas compatible avec Spring Boot 4.
+
+	\capture{img_1.png}{Les modules du projet et les services lancés dans IntelliJ}
+
+	% =====================================================================
+	\section{Q2 -- Architecture technique et diagramme de classes}
+	Le frontend passe uniquement par la gateway. Les commandes et événements transitent par Axon Server (bus de messages et Event Store). Chaque service métier a sa propre base de lecture H2, et le chatbot lit les données via MCP.
+
+	\begin{figure}[p]
+		\centering
+		\includegraphics[angle=90,height=0.85\textheight]{archi.png}
+		\caption{Architecture technique}
+	\end{figure}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[height=0.75\textheight]{class_diagram.png}
+		\caption{Diagramme de classes global}
+	\end{figure}
+
+	% =====================================================================
+	\section{Q3 -- Service de gestion des bénéficiaires}
+	Côté commande, l'agrégat vérifie les règles puis émet un événement ; son état est reconstruit à partir des événements (Event Sourcing). Côté requête, les événements alimentent une base H2. Une méthode privée simule la validation du RIB (24 chiffres).
+
+	\capture{img_4.png}{Endpoints de commande et de requête du service bénéficiaires}
+	\capture{img_10.png}{Création d'un bénéficiaire personne physique (Sara Alami)}
+	\capture{img_11.png}{Création d'un bénéficiaire personne morale (TechNova SARL)}
+	\capture{img_15.png}{Lecture : \texttt{GET /api/beneficiaires/queries/all} renvoie la projection H2}
+	\capture{img_3.png}{Axon Server : services bénéficiaires et virements connectés}
+
+	% =====================================================================
+	\section{Q4 -- Service de gestion des virements}
+	À la création, le montant doit être strictement supérieur à 100 DH, et le solde du compte débité, simulé par une méthode privée, doit couvrir le montant. Le virement est créé en \texttt{PENDING}. Seul un virement \texttt{PENDING} peut passer à \texttt{EXECUTED}, \texttt{REJECTED} ou \texttt{CANCELED} ; ces trois états sont finaux.
+
+	\capture[0.7\textwidth]{state_diag.png}{Transitions d'état autorisées d'un virement}
+	\capture{img_5.png}{Endpoints du service virements (création, exécution, rejet, annulation, consultation)}
+	\capture{img_6.png}{Création d'un virement de 500 DH : réponse 200 avec l'identifiant}
+	\capture{img_7.png}{Base de lecture H2 : le virement est projeté avec l'état PENDING}
+	\capture{img_13.png}{Création d'un virement de 1\,500 DH vers Sara Alami}
+	\capture{img_14.png}{Base de lecture H2 : les virements créés, à l'état PENDING}
+	\capture{img_16.png}{Lecture : \texttt{GET /api/virements/queries/all}}
+
+	% =====================================================================
+	\section{Q5 -- Assistant conversationnel (MCP)}
+	Les services bénéficiaires et virements sont des serveurs MCP : leurs outils n'appellent que la partie lecture (\texttt{QueryGateway}). Le chatbot est un client MCP. Il fournit ces outils au modèle Ollama via Spring AI.
+
+	\capture[0.7\textwidth]{img_8.png}{Endpoint SSE du serveur MCP du service bénéficiaires}
+
+	% =====================================================================
+	\section{Q6 -- Services techniques}
+	Eureka assure l'enregistrement et la découverte des services. Le config-service distribue une configuration commune et une configuration par service. La gateway réactive route \texttt{/api/beneficiaires}, \texttt{/api/virements} et \texttt{/api/chat} vers les services via Eureka.
+
+	\capture{img.png}{Eureka : les cinq services enregistrés}
+	\capture{img_2.png}{Configuration servie par le config-service au service bénéficiaires}
+
+	% =====================================================================
+	\section{Q7 -- Interface web}
+	Le frontend Angular propose trois pages : bénéficiaires, virements (avec les actions selon l'état) et assistant. Toutes les requêtes passent par la gateway. Les actions \emph{Exécuter}, \emph{Rejeter} et \emph{Annuler} ne s'affichent que pour les virements \texttt{PENDING}.
+
+	\capture{img_17.png}{Page Bénéficiaires : formulaire d'ajout et liste}
+	\capture{img_18.png}{Page Virements : les virements annulés (\texttt{CANCELED}) n'ont plus d'actions, les virements \texttt{PENDING} gardent les trois actions}
+
+	% =====================================================================
+	\section{Q8 -- Pipeline DevOps}
+	Un Dockerfile générique sert pour tous les services Spring, et un Dockerfile Node + Nginx pour le frontend. Le \texttt{docker-compose.yml} lance Axon Server, les micro-services et le frontend. Le pipeline GitHub Actions enchaîne le build, les tests, la création et la publication des images, puis le déploiement.
+
+	% =====================================================================
+	\section{Q9 -- Sécurité}
+	\begin{itemize}
+		\item \textbf{Authentification :} Keycloak (OAuth2 / OpenID Connect), avec des jetons JWT de courte durée.
+		\item \textbf{Contrôle des accès :} la gateway et chaque service vérifient le JWT. Des rôles \texttt{CLIENT}, \texttt{CONSEILLER} et \texttt{ADMIN} limitent les actions, et un client ne voit que ses propres données.
+		\item \textbf{Communications :} HTTPS côté client et mTLS entre services. Axon Server est protégé par TLS et un jeton d'accès, et les secrets sont stockés dans Vault.
+	\end{itemize}
+
+\end{document}
