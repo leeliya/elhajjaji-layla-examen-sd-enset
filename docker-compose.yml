@@ -1,0 +1,137 @@
+# Lancement complet du POC :
+#   mvn clean package -DskipTests
+#   docker compose up -d --build
+# Prerequis : Ollama tourne sur la machine hote avec le modele llama3.2.
+
+name: examen-sd
+
+# Variables communes : les URL "localhost" des fichiers de config sont remplacees par les noms des conteneurs
+x-spring-env: &spring-env
+  EUREKA_URL: http://discovery-service:8761/eureka
+  CONFIG_URL: http://config-service:9999
+  AXON_SERVER: axonserver:8124
+
+# Healthcheck sans curl : on teste simplement l'ouverture du port HTTP
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 20s
+
+services:
+
+  axonserver:
+    image: axoniq/axonserver:latest
+    container_name: axonserver
+    hostname: axonserver
+    environment:
+      AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    ports:
+      - "8024:8024"   # dashboard
+      - "8124:8124"   # gRPC (Event Store + bus de commandes, requetes et evenements)
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+
+  discovery-service:
+    image: ${IMAGE_PREFIX:-examen-sd}/discovery-service:latest
+    build: { context: ., dockerfile: Dockerfile.service, args: { MODULE: discovery-service } }
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8761"]
+
+  config-service:
+    image: ${IMAGE_PREFIX:-examen-sd}/config-service:latest
+    build: { context: ., dockerfile: Dockerfile.service, args: { MODULE: config-service } }
+    container_name: config-service
+    environment:
+      EUREKA_URL: http://discovery-service:8761/eureka
+    ports:
+      - "9999:9999"
+    depends_on:
+      discovery-service: { condition: service_healthy }
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/9999"]
+
+  gateway-service:
+    image: ${IMAGE_PREFIX:-examen-sd}/gateway-service:latest
+    build: { context: ., dockerfile: Dockerfile.service, args: { MODULE: gateway-service } }
+    container_name: gateway-service
+    environment:
+      <<: *spring-env
+    ports:
+      - "8888:8888"
+    depends_on:
+      config-service: { condition: service_healthy }
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8888"]
+
+  beneficiaire-service:
+    image: ${IMAGE_PREFIX:-examen-sd}/beneficiaire-service:latest
+    build: { context: ., dockerfile: Dockerfile.service, args: { MODULE: beneficiaire-service } }
+    container_name: beneficiaire-service
+    environment:
+      <<: *spring-env
+    ports:
+      - "8081:8081"
+    depends_on:
+      config-service: { condition: service_healthy }
+      axonserver: { condition: service_started }
+    restart: on-failure
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8081"]
+
+  virement-service:
+    image: ${IMAGE_PREFIX:-examen-sd}/virement-service:latest
+    build: { context: ., dockerfile: Dockerfile.service, args: { MODULE: virement-service } }
+    container_name: virement-service
+    environment:
+      <<: *spring-env
+    ports:
+      - "8082:8082"
+    depends_on:
+      config-service: { condition: service_healthy }
+      axonserver: { condition: service_started }
+    restart: on-failure
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/8082"]
+
+  chatbot-service:
+    image: ${IMAGE_PREFIX:-examen-sd}/chatbot-service:latest
+    build: { context: ., dockerfile: Dockerfile.service, args: { MODULE: chatbot-service } }
+    container_name: chatbot-service
+    environment:
+      <<: *spring-env
+      OLLAMA_URL: http://host.docker.internal:11434      # Ollama tourne sur la machine hote
+      BENEFICIAIRE_URL: http://beneficiaire-service:8081  # serveurs MCP
+      VIREMENT_URL: http://virement-service:8082
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8083:8083"
+    depends_on:
+      # le client MCP se connecte aux serveurs au demarrage : ils doivent etre prets
+      beneficiaire-service: { condition: service_healthy }
+      virement-service: { condition: service_healthy }
+    restart: on-failure
+
+  bank-frontend:
+    image: ${IMAGE_PREFIX:-examen-sd}/bank-frontend:latest
+    build: ./bank-frontend
+    container_name: bank-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      gateway-service: { condition: service_healthy }
+
+volumes:
+  axon-data:
+  axon-events:

@@ -1,0 +1,8 @@
+# Image generique pour tous les micro-services Spring Boot.
+# Le jar est construit avant (mvn package), ici on ne fait que l'embarquer.
+#   docker build -f Dockerfile.service --build-arg MODULE=beneficiaire-service .
+FROM eclipse-temurin:21-jre
+ARG MODULE
+WORKDIR /app
+COPY ${MODULE}/target/${MODULE}-0.0.1-SNAPSHOT.jar app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
