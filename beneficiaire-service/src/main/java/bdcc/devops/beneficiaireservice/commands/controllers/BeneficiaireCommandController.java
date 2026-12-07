@@ -37,7 +37,7 @@ public class BeneficiaireCommandController {
     // Event Sourcing : historique complet des evenements d'un beneficiaire
     @GetMapping("/events/{id}")
     public List<Object> events(@PathVariable String id) {
-        return eventStore.readEvents(id).asStream().map(Message::getPayload).toList();
+        return eventStore.readEvents(id).asStream().<Object>map(Message::getPayload).toList();
     }
 
     @ExceptionHandler(Exception.class)
