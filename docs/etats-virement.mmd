@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> PENDING : CreateVirementCommand<br/>(montant > 100 DH et solde suffisant)
+    PENDING --> EXECUTED : ExecuteVirementCommand
+    PENDING --> REJECTED : RejectVirementCommand
+    PENDING --> CANCELED : CancelVirementCommand
+    EXECUTED --> [*]
+    REJECTED --> [*]
+    CANCELED --> [*]
